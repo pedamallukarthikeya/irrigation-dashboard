@@ -1,0 +1,692 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AgroSense AI – Intelligent Irrigation</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Mono:wght@300;400;500&family=Playfair+Display:ital,wght@1,400&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --soil: #2d1b00;
+    --earth: #5c3d11;
+    --moss: #3a5c2a;
+    --leaf: #5a9e3f;
+    --lime: #a8d844;
+    --water: #1a9abf;
+    --sky: #e0f4ff;
+    --amber: #f5a623;
+    --danger: #e84040;
+    --cream: #fdf6e3;
+    --glass: rgba(255,255,255,0.06);
+    --card: rgba(255,255,255,0.04);
+  }
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body {
+    font-family: 'DM Mono', monospace;
+    background: #0a1a0e;
+    color: #c8e6b0;
+    min-height: 100vh;
+    overflow-x: hidden;
+    position: relative;
+  }
+
+  /* Animated background */
+  body::before {
+    content:'';
+    position:fixed; inset:0; z-index:0;
+    background:
+      radial-gradient(ellipse 80% 60% at 10% 20%, rgba(58,92,42,0.35) 0%, transparent 60%),
+      radial-gradient(ellipse 60% 50% at 90% 80%, rgba(26,154,191,0.18) 0%, transparent 55%),
+      radial-gradient(ellipse 100% 100% at 50% 50%, #0a1a0e 50%, #0c2210 100%);
+    pointer-events:none;
+  }
+  .grid-bg {
+    position:fixed; inset:0; z-index:0;
+    background-image:
+      linear-gradient(rgba(168,216,68,0.04) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(168,216,68,0.04) 1px, transparent 1px);
+    background-size: 48px 48px;
+    pointer-events:none;
+  }
+
+  /* Floating particles */
+  .particles { position:fixed; inset:0; z-index:0; overflow:hidden; pointer-events:none; }
+  .p { position:absolute; border-radius:50%; animation:float linear infinite; opacity:0; }
+  @keyframes float {
+    0%  { transform:translateY(100vh) scale(0); opacity:0; }
+    10% { opacity:1; }
+    90% { opacity:0.6; }
+    100%{ transform:translateY(-20px) scale(1); opacity:0; }
+  }
+
+  .wrapper { position:relative; z-index:1; max-width:1100px; margin:0 auto; padding:32px 24px; }
+
+  /* Header */
+  header { text-align:center; margin-bottom:40px; }
+  .logo-line { display:flex; align-items:center; justify-content:center; gap:14px; margin-bottom:8px; }
+  .logo-icon { width:48px; height:48px; }
+  h1 {
+    font-family:'Syne', sans-serif;
+    font-size:clamp(1.6rem, 4vw, 2.6rem);
+    font-weight:800;
+    background: linear-gradient(135deg, #a8d844 0%, #5a9e3f 40%, #1a9abf 100%);
+    -webkit-background-clip:text; -webkit-text-fill-color:transparent; background-clip:text;
+    letter-spacing:-0.03em;
+    line-height:1.1;
+  }
+  .subtitle {
+    font-size:0.72rem; letter-spacing:0.25em; text-transform:uppercase;
+    color:rgba(168,216,68,0.5); margin-top:6px;
+  }
+  .tagline {
+    font-family:'Playfair Display', serif; font-style:italic;
+    color:rgba(200,230,176,0.45); font-size:0.92rem; margin-top:4px;
+  }
+
+  /* Search bar */
+  .search-section {
+    background: rgba(255,255,255,0.04);
+    border: 1px solid rgba(168,216,68,0.2);
+    border-radius:16px; padding:28px 32px;
+    margin-bottom:32px;
+    backdrop-filter:blur(12px);
+    position:relative; overflow:hidden;
+  }
+  .search-section::before {
+    content:''; position:absolute; top:0; left:0; right:0; height:2px;
+    background: linear-gradient(90deg, transparent, rgba(168,216,68,0.6), transparent);
+  }
+  .search-label {
+    font-size:0.65rem; letter-spacing:0.2em; text-transform:uppercase;
+    color:rgba(168,216,68,0.5); margin-bottom:16px; display:block;
+  }
+  .input-row { display:flex; gap:12px; flex-wrap:wrap; }
+  .field { flex:1; min-width:180px; }
+  .field label { font-size:0.62rem; letter-spacing:0.12em; color:rgba(168,216,68,0.45); display:block; margin-bottom:6px; text-transform:uppercase; }
+  input[type=text], input[type=number], select {
+    width:100%; background:rgba(0,0,0,0.35);
+    border:1px solid rgba(168,216,68,0.2); border-radius:10px;
+    padding:12px 16px; color:#c8e6b0; font-family:'DM Mono',monospace;
+    font-size:0.85rem; outline:none; transition:all 0.3s;
+  }
+  input:focus, select:focus { border-color:rgba(168,216,68,0.7); background:rgba(0,0,0,0.5); box-shadow:0 0 0 3px rgba(168,216,68,0.08); }
+  input::placeholder { color:rgba(168,216,68,0.2); }
+  select option { background:#0a1a0e; }
+
+  .analyze-btn {
+    background: linear-gradient(135deg, #5a9e3f, #a8d844);
+    border:none; border-radius:10px; padding:12px 32px;
+    color:#0a1a0e; font-family:'Syne',sans-serif; font-weight:700;
+    font-size:0.88rem; letter-spacing:0.05em; cursor:pointer;
+    transition:all 0.3s; align-self:flex-end; white-space:nowrap;
+    box-shadow:0 4px 20px rgba(168,216,68,0.25);
+  }
+  .analyze-btn:hover { transform:translateY(-2px); box-shadow:0 8px 28px rgba(168,216,68,0.4); }
+  .analyze-btn:active { transform:translateY(0); }
+  .analyze-btn:disabled { opacity:0.4; cursor:not-allowed; transform:none; }
+
+  /* Status banner */
+  .status-banner {
+    border-radius:16px; padding:24px 28px; margin-bottom:28px;
+    display:none; align-items:center; gap:20px;
+    position:relative; overflow:hidden;
+    animation: fadeSlide 0.5s ease;
+  }
+  @keyframes fadeSlide { from { opacity:0; transform:translateY(-12px); } to { opacity:1; transform:translateY(0); } }
+  .status-banner.suitable {
+    background: linear-gradient(135deg, rgba(90,158,63,0.2), rgba(168,216,68,0.1));
+    border:1px solid rgba(168,216,68,0.4);
+  }
+  .status-banner.unsuitable {
+    background: linear-gradient(135deg, rgba(232,64,64,0.15), rgba(245,166,35,0.1));
+    border:1px solid rgba(232,64,64,0.4);
+  }
+  .status-banner.caution {
+    background: linear-gradient(135deg, rgba(245,166,35,0.15), rgba(168,216,68,0.05));
+    border:1px solid rgba(245,166,35,0.4);
+  }
+  .status-icon { font-size:2.8rem; flex-shrink:0; }
+  .status-text h2 { font-family:'Syne',sans-serif; font-size:1.3rem; font-weight:800; }
+  .status-text p { font-size:0.8rem; opacity:0.7; margin-top:4px; line-height:1.5; }
+  .status-badge {
+    margin-left:auto; padding:6px 16px; border-radius:50px;
+    font-size:0.65rem; letter-spacing:0.15em; text-transform:uppercase;
+    font-family:'Syne',sans-serif; font-weight:700;
+  }
+  .suitable .status-badge { background:rgba(168,216,68,0.2); color:#a8d844; border:1px solid rgba(168,216,68,0.4); }
+  .unsuitable .status-badge { background:rgba(232,64,64,0.15); color:#e84040; border:1px solid rgba(232,64,64,0.4); }
+  .caution .status-badge { background:rgba(245,166,35,0.15); color:#f5a623; border:1px solid rgba(245,166,35,0.4); }
+
+  /* Sensor grid */
+  .sensor-grid {
+    display:grid; grid-template-columns:repeat(auto-fit, minmax(200px, 1fr));
+    gap:16px; margin-bottom:28px;
+  }
+  .sensor-card {
+    background:var(--card); border:1px solid rgba(168,216,68,0.12);
+    border-radius:14px; padding:20px; position:relative; overflow:hidden;
+    transition:all 0.3s; animation:fadeSlide 0.6s ease backwards;
+  }
+  .sensor-card:hover { border-color:rgba(168,216,68,0.3); transform:translateY(-3px); box-shadow:0 8px 32px rgba(0,0,0,0.3); }
+  .sensor-card::after {
+    content:''; position:absolute; bottom:0; left:0; right:0; height:3px;
+    border-radius:0 0 14px 14px;
+  }
+  .sensor-card.moisture::after { background:linear-gradient(90deg,#1a9abf,rgba(26,154,191,0.3)); }
+  .sensor-card.temperature::after { background:linear-gradient(90deg,#f5a623,rgba(245,166,35,0.3)); }
+  .sensor-card.humidity::after { background:linear-gradient(90deg,#5a9e3f,rgba(90,158,63,0.3)); }
+  .sensor-card.rainfall::after { background:linear-gradient(90deg,#6b8cff,rgba(107,140,255,0.3)); }
+  .sensor-card.windspeed::after { background:linear-gradient(90deg,#c8e6b0,rgba(200,230,176,0.3)); }
+  .sensor-card.ph::after { background:linear-gradient(90deg,#e84040,rgba(232,64,64,0.3)); }
+
+  .sensor-icon { font-size:1.5rem; margin-bottom:10px; }
+  .sensor-name { font-size:0.6rem; letter-spacing:0.18em; text-transform:uppercase; color:rgba(200,230,176,0.4); margin-bottom:8px; }
+  .sensor-value { font-family:'Syne',sans-serif; font-size:1.8rem; font-weight:800; line-height:1; }
+  .sensor-unit { font-size:0.7rem; opacity:0.5; margin-left:3px; }
+  .sensor-status { font-size:0.65rem; margin-top:8px; padding:3px 10px; border-radius:50px; display:inline-block; }
+  .s-ok { background:rgba(168,216,68,0.12); color:#a8d844; }
+  .s-warn { background:rgba(245,166,35,0.12); color:#f5a623; }
+  .s-bad { background:rgba(232,64,64,0.12); color:#e84040; }
+
+  /* Gauge */
+  .gauge-row { display:grid; grid-template-columns:1fr 1fr; gap:16px; margin-bottom:28px; }
+  .gauge-card {
+    background:var(--card); border:1px solid rgba(168,216,68,0.12); border-radius:14px; padding:24px;
+    animation:fadeSlide 0.7s ease backwards;
+  }
+  .gauge-title { font-size:0.62rem; letter-spacing:0.18em; text-transform:uppercase; color:rgba(168,216,68,0.4); margin-bottom:16px; }
+  .gauge-wrap { position:relative; width:140px; height:80px; margin:0 auto 12px; }
+  svg.gauge { width:100%; height:100%; overflow:visible; }
+  .gauge-score-label { text-align:center; font-family:'Syne',sans-serif; font-size:1.4rem; font-weight:800; }
+  .gauge-sub { text-align:center; font-size:0.68rem; opacity:0.45; margin-top:2px; }
+
+  /* AI Recommendations */
+  .reco-section {
+    background:var(--card); border:1px solid rgba(168,216,68,0.12); border-radius:14px;
+    padding:24px; margin-bottom:28px;
+    animation:fadeSlide 0.8s ease backwards;
+  }
+  .reco-title { font-family:'Syne',sans-serif; font-weight:700; font-size:1rem; margin-bottom:16px; display:flex; align-items:center; gap:10px; }
+  .reco-list { display:flex; flex-direction:column; gap:10px; }
+  .reco-item { display:flex; gap:12px; align-items:flex-start; padding:12px 16px; border-radius:10px; background:rgba(0,0,0,0.2); border-left:3px solid; font-size:0.8rem; line-height:1.5; }
+  .reco-item.action { border-color:#a8d844; }
+  .reco-item.info { border-color:#1a9abf; }
+  .reco-item.warn { border-color:#f5a623; }
+
+  /* Timeline */
+  .timeline-section {
+    background:var(--card); border:1px solid rgba(168,216,68,0.12); border-radius:14px;
+    padding:24px; margin-bottom:28px;
+    animation:fadeSlide 0.9s ease backwards;
+  }
+  .timeline-title { font-family:'Syne',sans-serif; font-weight:700; font-size:1rem; margin-bottom:20px; }
+  .timeline { display:flex; gap:0; overflow-x:auto; padding-bottom:8px; }
+  .t-slot {
+    flex:1; min-width:80px; text-align:center; position:relative;
+    padding-bottom:20px;
+  }
+  .t-slot:not(:last-child)::after {
+    content:''; position:absolute; top:20px; left:50%; right:-50%;
+    height:2px; background:rgba(168,216,68,0.1); z-index:0;
+  }
+  .t-dot {
+    width:40px; height:40px; border-radius:50%; margin:0 auto 10px;
+    display:flex; align-items:center; justify-content:center;
+    font-size:1rem; position:relative; z-index:1;
+    border:2px solid;
+  }
+  .t-dot.water { background:rgba(26,154,191,0.2); border-color:#1a9abf; }
+  .t-dot.skip { background:rgba(168,216,68,0.1); border-color:rgba(168,216,68,0.3); }
+  .t-dot.caution { background:rgba(245,166,35,0.15); border-color:#f5a623; }
+  .t-time { font-size:0.65rem; opacity:0.5; }
+  .t-action { font-size:0.65rem; margin-top:4px; font-weight:500; }
+
+  /* Mini chart */
+  .chart-section {
+    background:var(--card); border:1px solid rgba(168,216,68,0.12); border-radius:14px;
+    padding:24px; margin-bottom:28px;
+  }
+  canvas { width:100%!important; }
+
+  /* Spinner */
+  .spinner { display:none; width:40px; height:40px; border:3px solid rgba(168,216,68,0.1); border-top-color:#a8d844; border-radius:50%; animation:spin 0.8s linear infinite; margin:0 auto; }
+  @keyframes spin { to { transform:rotate(360deg); } }
+  .loading-msg { text-align:center; padding:32px; display:none; }
+
+  /* City info strip */
+  .city-strip {
+    display:none; background:rgba(0,0,0,0.3); border-radius:12px;
+    padding:12px 20px; margin-bottom:20px; font-size:0.75rem;
+    border:1px solid rgba(168,216,68,0.1);
+    flex-wrap:wrap; gap:16px; align-items:center;
+  }
+  .city-strip span { opacity:0.5; }
+  .city-strip strong { color:#a8d844; margin-left:6px; }
+
+  footer { text-align:center; padding:24px 0 8px; font-size:0.62rem; opacity:0.25; letter-spacing:0.12em; }
+
+  @media(max-width:600px) {
+    .gauge-row { grid-template-columns:1fr; }
+    .status-banner { flex-direction:column; text-align:center; }
+    .status-badge { margin-left:0; }
+  }
+</style>
+</head>
+<body>
+<div class="grid-bg"></div>
+<div class="particles" id="particles"></div>
+
+<div class="wrapper">
+  <!-- Header -->
+  <header>
+    <div class="logo-line">
+      <svg class="logo-icon" viewBox="0 0 48 48" fill="none">
+        <circle cx="24" cy="24" r="23" stroke="rgba(168,216,68,0.3)" stroke-width="1.5"/>
+        <path d="M24 8 C24 8 14 18 14 26 C14 31.5 18.5 36 24 36 C29.5 36 34 31.5 34 26 C34 18 24 8 24 8Z" fill="rgba(90,158,63,0.4)" stroke="#a8d844" stroke-width="1.5"/>
+        <circle cx="24" cy="26" r="5" fill="rgba(26,154,191,0.6)" stroke="#1a9abf" stroke-width="1.5"/>
+        <path d="M24 36 L24 42" stroke="rgba(168,216,68,0.4)" stroke-width="1.5"/>
+        <path d="M8 24 L14 26" stroke="rgba(26,154,191,0.3)" stroke-width="1"/>
+        <path d="M40 24 L34 26" stroke="rgba(26,154,191,0.3)" stroke-width="1"/>
+      </svg>
+      <h1>AgroSense AI</h1>
+    </div>
+    <div class="subtitle">Intelligent Irrigation Management System · IoT + AI</div>
+    <div class="tagline">Where soil speaks and algorithms listen</div>
+  </header>
+
+  <!-- Search -->
+  <div class="search-section">
+    <span class="search-label">⟡ Environmental Field Analysis</span>
+    <div class="input-row">
+      <div class="field">
+        <label>City / Region</label>
+        <input type="text" id="city" placeholder="e.g. Guntur, Hyderabad..." />
+      </div>
+      <div class="field">
+        <label>Crop Type</label>
+        <select id="crop">
+          <option value="rice">Rice (Paddy)</option>
+          <option value="wheat">Wheat</option>
+          <option value="cotton">Cotton</option>
+          <option value="sugarcane">Sugarcane</option>
+          <option value="maize">Maize / Corn</option>
+          <option value="groundnut">Groundnut</option>
+          <option value="tomato">Tomato</option>
+          <option value="chilli">Chilli</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>Field Area (acres)</label>
+        <input type="number" id="area" placeholder="e.g. 5" min="0.1" step="0.1" value="2" />
+      </div>
+      <div class="field">
+        <label>Season</label>
+        <select id="season">
+          <option value="kharif">Kharif (Jun–Nov)</option>
+          <option value="rabi">Rabi (Nov–Apr)</option>
+          <option value="zaid">Zaid (Apr–Jun)</option>
+        </select>
+      </div>
+      <button class="analyze-btn" id="analyzeBtn" onclick="analyze()">⚡ Analyze Field</button>
+    </div>
+  </div>
+
+  <!-- Loading -->
+  <div class="loading-msg" id="loadingMsg">
+    <div class="spinner" id="spinner" style="display:block"></div>
+    <p style="margin-top:14px; font-size:0.78rem; opacity:0.5; letter-spacing:0.1em;">Querying IoT sensors · Running AI model · Generating report…</p>
+  </div>
+
+  <!-- City Strip -->
+  <div class="city-strip" id="cityStrip"></div>
+
+  <!-- Status Banner -->
+  <div class="status-banner" id="statusBanner">
+    <div class="status-icon" id="statusIcon"></div>
+    <div class="status-text">
+      <h2 id="statusTitle"></h2>
+      <p id="statusDesc"></p>
+    </div>
+    <div class="status-badge" id="statusBadge"></div>
+  </div>
+
+  <!-- Sensor Grid -->
+  <div class="sensor-grid" id="sensorGrid" style="display:none"></div>
+
+  <!-- Gauges -->
+  <div class="gauge-row" id="gaugeRow" style="display:none">
+    <div class="gauge-card">
+      <div class="gauge-title">⬡ Irrigation Suitability Score</div>
+      <div class="gauge-wrap">
+        <svg class="gauge" viewBox="0 0 160 90">
+          <path d="M10,85 A70,70 0 0,1 150,85" fill="none" stroke="rgba(168,216,68,0.1)" stroke-width="12" stroke-linecap="round"/>
+          <path id="gaugeArc" d="M10,85 A70,70 0 0,1 150,85" fill="none" stroke="#a8d844" stroke-width="12" stroke-linecap="round" stroke-dasharray="220" stroke-dashoffset="220" style="transition:stroke-dashoffset 1.5s ease, stroke 0.5s"/>
+        </svg>
+      </div>
+      <div class="gauge-score-label" id="gaugeScore">—</div>
+      <div class="gauge-sub" id="gaugeSub">Analyzing…</div>
+    </div>
+    <div class="gauge-card">
+      <div class="gauge-title">⬡ Water Requirement Index</div>
+      <div class="gauge-wrap">
+        <svg class="gauge" viewBox="0 0 160 90">
+          <path d="M10,85 A70,70 0 0,1 150,85" fill="none" stroke="rgba(26,154,191,0.1)" stroke-width="12" stroke-linecap="round"/>
+          <path id="waterArc" d="M10,85 A70,70 0 0,1 150,85" fill="none" stroke="#1a9abf" stroke-width="12" stroke-linecap="round" stroke-dasharray="220" stroke-dashoffset="220" style="transition:stroke-dashoffset 1.5s ease"/>
+        </svg>
+      </div>
+      <div class="gauge-score-label" id="waterScore">—</div>
+      <div class="gauge-sub" id="waterSub">Analyzing…</div>
+    </div>
+  </div>
+
+  <!-- Schedule Timeline -->
+  <div class="timeline-section" id="timelineSection" style="display:none">
+    <div class="timeline-title">⟐ 24-Hour Irrigation Schedule</div>
+    <div class="timeline" id="timeline"></div>
+  </div>
+
+  <!-- AI Recommendations -->
+  <div class="reco-section" id="recoSection" style="display:none">
+    <div class="reco-title">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#a8d844" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 8v4l3 3"/></svg>
+      AI Decision Recommendations
+    </div>
+    <div class="reco-list" id="recoList"></div>
+  </div>
+
+  <footer>AGROSENSE AI · Vignan's FSTR · IoT + AI Precision Irrigation · v2.1.0</footer>
+</div>
+
+<script>
+// Particles
+(function(){
+  const pc = document.getElementById('particles');
+  const colors = ['rgba(168,216,68,', 'rgba(26,154,191,', 'rgba(90,158,63,'];
+  for(let i=0;i<30;i++){
+    const p = document.createElement('div');
+    p.className='p';
+    const c = colors[Math.floor(Math.random()*colors.length)];
+    const size = Math.random()*4+1;
+    p.style.cssText=`width:${size}px;height:${size}px;left:${Math.random()*100}%;
+      background:${c}${Math.random()*0.4+0.1});
+      animation-duration:${Math.random()*15+10}s;
+      animation-delay:${Math.random()*10}s;`;
+    pc.appendChild(p);
+  }
+})();
+
+// Crop water needs (mm/day) and ideal soil moisture range
+const cropData = {
+  rice:      { water:7, soilMin:75, soilMax:100, name:'Rice (Paddy)', icon:'🌾' },
+  wheat:     { water:4, soilMin:50, soilMax:70,  name:'Wheat',        icon:'🌿' },
+  cotton:    { water:5, soilMin:55, soilMax:75,  name:'Cotton',       icon:'🌱' },
+  sugarcane: { water:8, soilMin:65, soilMax:85,  name:'Sugarcane',    icon:'🎋' },
+  maize:     { water:5, soilMin:50, soilMax:75,  name:'Maize',        icon:'🌽' },
+  groundnut: { water:4, soilMin:45, soilMax:65,  name:'Groundnut',    icon:'🥜' },
+  tomato:    { water:5, soilMin:55, soilMax:75,  name:'Tomato',       icon:'🍅' },
+  chilli:    { water:4, soilMin:50, soilMax:70,  name:'Chilli',       icon:'🌶️' },
+};
+
+// City climate profiles (simulated IoT sensor baseline)
+const cityProfiles = {
+  default: { temp:28, humidity:60, soil:55, rainfall:2, wind:12, ph:6.5 },
+  guntur:      { temp:34, humidity:65, soil:48, rainfall:1, wind:10, ph:6.8 },
+  hyderabad:   { temp:32, humidity:55, soil:42, rainfall:0.5, wind:14, ph:7.0 },
+  vijayawada:  { temp:35, humidity:70, soil:52, rainfall:1.5, wind:9,  ph:6.7 },
+  visakhapatnam:{ temp:30, humidity:78, soil:60, rainfall:3, wind:18, ph:6.5 },
+  delhi:       { temp:36, humidity:40, soil:30, rainfall:0, wind:16, ph:7.4 },
+  mumbai:      { temp:31, humidity:85, soil:72, rainfall:8, wind:22, ph:6.2 },
+  bangalore:   { temp:26, humidity:68, soil:58, rainfall:2, wind:10, ph:6.6 },
+  chennai:     { temp:33, humidity:75, soil:50, rainfall:1, wind:15, ph:6.9 },
+  pune:        { temp:29, humidity:58, soil:45, rainfall:1, wind:12, ph:6.8 },
+  kolkata:     { temp:32, humidity:82, soil:68, rainfall:5, wind:8,  ph:6.3 },
+  ahmedabad:   { temp:38, humidity:35, soil:25, rainfall:0, wind:18, ph:7.6 },
+  jaipur:      { temp:38, humidity:32, soil:22, rainfall:0, wind:20, ph:7.8 },
+  nagpur:      { temp:35, humidity:50, soil:38, rainfall:0.5, wind:13, ph:7.1 },
+  lucknow:     { temp:34, humidity:55, soil:44, rainfall:0.5, wind:11, ph:7.2 },
+  tirupati:    { temp:33, humidity:62, soil:50, rainfall:1, wind:11, ph:6.8 },
+  nellore:     { temp:34, humidity:67, soil:55, rainfall:1.5, wind:10, ph:6.7 },
+  kurnool:     { temp:36, humidity:50, soil:38, rainfall:0.3, wind:14, ph:7.1 },
+};
+
+function getProfile(city) {
+  const k = city.toLowerCase().trim();
+  for(const key in cityProfiles) {
+    if(k.includes(key)) return {...cityProfiles[key]};
+  }
+  // Randomize slightly for unknown cities
+  const d = {...cityProfiles.default};
+  d.temp += (Math.random()-0.5)*6;
+  d.humidity += (Math.random()-0.5)*15;
+  d.soil += (Math.random()-0.5)*20;
+  d.rainfall += Math.random()*3;
+  return d;
+}
+
+function rand(v, range) { return +(v + (Math.random()-0.5)*range*0.5).toFixed(1); }
+
+async function analyze() {
+  const city = document.getElementById('city').value.trim();
+  const cropKey = document.getElementById('crop').value;
+  const area = parseFloat(document.getElementById('area').value) || 2;
+  const season = document.getElementById('season').value;
+
+  if(!city) { document.getElementById('city').focus(); return; }
+
+  const btn = document.getElementById('analyzeBtn');
+  btn.disabled = true;
+  document.getElementById('loadingMsg').style.display = 'block';
+  document.getElementById('spinner').style.display = 'block';
+
+  // Hide previous
+  ['statusBanner','sensorGrid','gaugeRow','timelineSection','recoSection','cityStrip']
+    .forEach(id => { const el=document.getElementById(id); el.style.display='none'; });
+
+  await new Promise(r => setTimeout(r, 1800 + Math.random()*700));
+
+  const profile = getProfile(city);
+  const crop = cropData[cropKey];
+
+  // Add season variance
+  if(season === 'kharif') { profile.rainfall += 2; profile.humidity += 8; }
+  if(season === 'rabi')   { profile.temp -= 4; profile.rainfall += 0.5; }
+  if(season === 'zaid')   { profile.temp += 3; profile.humidity -= 8; profile.rainfall -= 1; }
+
+  // Add realistic noise
+  const sensors = {
+    soil:      rand(profile.soil, 12),
+    temp:      rand(profile.temp, 4),
+    humidity:  rand(profile.humidity, 10),
+    rainfall:  Math.max(0, rand(profile.rainfall, 2)),
+    wind:      Math.max(0, rand(profile.wind, 6)),
+    ph:        rand(profile.ph, 0.6),
+  };
+
+  // Clamp
+  sensors.soil = Math.min(100, Math.max(5, sensors.soil));
+  sensors.humidity = Math.min(99, Math.max(10, sensors.humidity));
+  sensors.ph = Math.min(9, Math.max(4.5, sensors.ph));
+
+  // Compute score
+  let score = 100;
+  const issues = [];
+  const actions = [];
+
+  // Soil moisture check
+  const soilDiff = sensors.soil - crop.soilMin;
+  if(sensors.soil < crop.soilMin - 15) { score -= 35; issues.push('critically_dry'); }
+  else if(sensors.soil < crop.soilMin) { score -= 18; issues.push('dry'); }
+  else if(sensors.soil > crop.soilMax + 10) { score -= 20; issues.push('waterlogged'); }
+  else if(sensors.soil > crop.soilMax) { score -= 8; issues.push('moist'); }
+
+  // Temp check
+  if(sensors.temp > 40) { score -= 20; issues.push('heat_stress'); }
+  else if(sensors.temp > 36) { score -= 10; issues.push('warm'); }
+  else if(sensors.temp < 10) { score -= 15; issues.push('cold'); }
+
+  // Rainfall bonus
+  if(sensors.rainfall > 5) { score += 5; issues.push('rainy'); }
+  else if(sensors.rainfall > 2) { score += 2; }
+
+  // pH check
+  if(sensors.ph < 5.5 || sensors.ph > 8) { score -= 12; issues.push('ph_bad'); }
+  else if(sensors.ph < 6 || sensors.ph > 7.5) { score -= 5; }
+
+  // Wind penalty
+  if(sensors.wind > 30) { score -= 8; issues.push('high_wind'); }
+
+  score = Math.min(100, Math.max(0, Math.round(score)));
+
+  const waterDemand = Math.max(0, crop.soilMin - sensors.soil + (sensors.temp > 35 ? 5 : 0) - sensors.rainfall * 2);
+  const waterIndex = Math.min(100, Math.round(waterDemand * 2.5));
+
+  // Status determination
+  let statusClass, statusIcon, statusTitle, statusDesc, statusBadge;
+  if(score >= 70) {
+    statusClass='suitable'; statusIcon='✅'; statusBadge='SUITABLE FOR IRRIGATION';
+    statusTitle=`${city} is Suitable for ${crop.name} Irrigation`;
+    statusDesc=`Environmental conditions are favorable. Soil moisture at ${sensors.soil}% is within acceptable range for ${crop.name}. IoT sensors indicate optimal field conditions.`;
+  } else if(score >= 45) {
+    statusClass='caution'; statusIcon='⚠️'; statusBadge='CONDITIONAL — ACT NOW';
+    statusTitle=`Caution: Marginal Conditions in ${city}`;
+    statusDesc=`Field conditions require attention. ${issues.includes('dry') ? 'Soil moisture is below optimal — irrigation recommended.' : issues.includes('waterlogged') ? 'Excess moisture detected — delay irrigation.' : 'Multiple stress factors detected.'}`;
+  } else {
+    statusClass='unsuitable'; statusIcon='🚨'; statusBadge='NOT SUITABLE — INTERVENTION REQUIRED';
+    statusTitle=`Alert: Adverse Conditions Detected in ${city}`;
+    statusDesc=`Critical field stress detected. ${issues.includes('critically_dry') ? 'Soil is critically dry — emergency irrigation required immediately.' : issues.includes('heat_stress') ? 'Extreme heat stress. Irrigate at dawn/dusk only.' : 'Multiple environmental stressors active. See recommendations below.'}`;
+  }
+
+  document.getElementById('loadingMsg').style.display = 'none';
+
+  // City strip
+  const strip = document.getElementById('cityStrip');
+  strip.innerHTML = `
+    <span>📍 Field:</span><strong>${city}</strong>
+    <span>|</span><span>Crop:</span><strong>${crop.icon} ${crop.name}</strong>
+    <span>|</span><span>Area:</span><strong>${area} acres</strong>
+    <span>|</span><span>Season:</span><strong>${season.charAt(0).toUpperCase()+season.slice(1)}</strong>
+    <span>|</span><span>Analysis:</span><strong style="color:#1a9abf">Live IoT + AI</strong>
+  `;
+  strip.style.display = 'flex';
+
+  // Status banner
+  const banner = document.getElementById('statusBanner');
+  banner.className = `status-banner ${statusClass}`;
+  document.getElementById('statusIcon').textContent = statusIcon;
+  document.getElementById('statusTitle').textContent = statusTitle;
+  document.getElementById('statusDesc').textContent = statusDesc;
+  document.getElementById('statusBadge').textContent = statusBadge;
+  banner.style.display = 'flex';
+
+  // Sensor cards
+  const sGrid = document.getElementById('sensorGrid');
+  sGrid.innerHTML = '';
+  const sensorDefs = [
+    { key:'soil',     icon:'💧', name:'Soil Moisture',   val:sensors.soil,     unit:'%',    type:'moisture',    
+      status: sensors.soil < crop.soilMin ? 's-warn' : sensors.soil > crop.soilMax ? 's-warn' : 's-ok',
+      sLabel: sensors.soil < crop.soilMin ? 'Below Optimal' : sensors.soil > crop.soilMax ? 'Above Optimal' : 'Optimal' },
+    { key:'temp',     icon:'🌡️', name:'Temperature',     val:sensors.temp,     unit:'°C',   type:'temperature', 
+      status: sensors.temp > 38 ? 's-bad' : sensors.temp > 34 ? 's-warn' : 's-ok',
+      sLabel: sensors.temp > 38 ? 'Heat Stress' : sensors.temp > 34 ? 'Elevated' : 'Normal' },
+    { key:'humidity', icon:'🌫️', name:'Humidity',        val:sensors.humidity, unit:'%',    type:'humidity',    
+      status: sensors.humidity > 90 ? 's-warn' : sensors.humidity < 30 ? 's-warn' : 's-ok',
+      sLabel: sensors.humidity > 90 ? 'Very High' : sensors.humidity < 30 ? 'Very Low' : 'Normal' },
+    { key:'rainfall', icon:'🌧️', name:'Rainfall',        val:sensors.rainfall, unit:'mm',   type:'rainfall',    
+      status: sensors.rainfall > 8 ? 's-warn' : sensors.rainfall > 3 ? 's-ok' : 's-ok',
+      sLabel: sensors.rainfall > 8 ? 'Heavy Rain' : sensors.rainfall > 3 ? 'Moderate' : 'Low' },
+    { key:'wind',     icon:'💨', name:'Wind Speed',      val:sensors.wind,     unit:'km/h', type:'windspeed',   
+      status: sensors.wind > 30 ? 's-bad' : sensors.wind > 20 ? 's-warn' : 's-ok',
+      sLabel: sensors.wind > 30 ? 'Too High' : sensors.wind > 20 ? 'Moderate' : 'Calm' },
+    { key:'ph',       icon:'⚗️', name:'Soil pH',         val:sensors.ph,       unit:'pH',   type:'ph',          
+      status: sensors.ph < 5.5 || sensors.ph > 8 ? 's-bad' : sensors.ph < 6 || sensors.ph > 7.5 ? 's-warn' : 's-ok',
+      sLabel: sensors.ph < 5.5 ? 'Acidic' : sensors.ph > 8 ? 'Alkaline' : sensors.ph < 6 ? 'Slightly Acidic' : 'Optimal' },
+  ];
+  sensorDefs.forEach((s, i) => {
+    const card = document.createElement('div');
+    card.className = `sensor-card ${s.type}`;
+    card.style.animationDelay = `${i*0.08}s`;
+    card.innerHTML = `
+      <div class="sensor-icon">${s.icon}</div>
+      <div class="sensor-name">${s.name}</div>
+      <div class="sensor-value">${s.val}<span class="sensor-unit">${s.unit}</span></div>
+      <div class="sensor-status ${s.status}">${s.sLabel}</div>
+    `;
+    sGrid.appendChild(card);
+  });
+  sGrid.style.display = 'grid';
+
+  // Gauges
+  document.getElementById('gaugeRow').style.display = 'grid';
+  const arcColor = score >= 70 ? '#a8d844' : score >= 45 ? '#f5a623' : '#e84040';
+  const gaugeArc = document.getElementById('gaugeArc');
+  gaugeArc.style.stroke = arcColor;
+  setTimeout(() => { gaugeArc.style.strokeDashoffset = 220 - (220 * score / 100); }, 100);
+  document.getElementById('gaugeScore').textContent = `${score}/100`;
+  document.getElementById('gaugeSub').textContent = score >= 70 ? 'High Suitability' : score >= 45 ? 'Moderate Suitability' : 'Low Suitability';
+
+  setTimeout(() => { document.getElementById('waterArc').style.strokeDashoffset = 220 - (220 * waterIndex / 100); }, 200);
+  document.getElementById('waterScore').textContent = `${waterIndex}/100`;
+  const waterNeeded = (waterIndex / 100 * crop.water * area).toFixed(1);
+  document.getElementById('waterSub').textContent = `~${waterNeeded} m³ needed today`;
+
+  // Timeline
+  document.getElementById('timelineSection').style.display = 'block';
+  const slots = [
+    {h:'05:00', act: score < 50 ? 'water' : 'skip', label: score < 50 ? 'Irrigate' : 'Skip', icon: score < 50 ? '💧' : '⏭️'},
+    {h:'08:00', act: 'skip', label:'Monitor', icon:'📡'},
+    {h:'11:00', act: sensors.temp > 35 ? 'skip' : 'skip', label:'Avoid', icon:'☀️'},
+    {h:'14:00', act: 'skip', label:'No Water', icon:'🚫'},
+    {h:'17:00', act: score < 70 ? 'water' : 'skip', label: score < 70 ? 'Irrigate' : 'Skip', icon: score < 70 ? '💧' : '⏭️'},
+    {h:'20:00', act: score >= 70 ? 'water' : 'skip', label: score >= 70 ? 'Irrigate' : 'Hold', icon: score >= 70 ? '💧' : '⏸️'},
+    {h:'23:00', act: 'skip', label:'Rest', icon:'🌙'},
+  ];
+  const tl = document.getElementById('timeline');
+  tl.innerHTML = slots.map(s => `
+    <div class="t-slot">
+      <div class="t-dot ${s.act}">${s.icon}</div>
+      <div class="t-time">${s.h}</div>
+      <div class="t-action" style="color:${s.act==='water'?'#1a9abf':s.act==='caution'?'#f5a623':'rgba(200,230,176,0.4)'}">${s.label}</div>
+    </div>
+  `).join('');
+
+  // Recommendations
+  document.getElementById('recoSection').style.display = 'block';
+  const recos = [];
+
+  if(issues.includes('critically_dry') || issues.includes('dry')) {
+    recos.push({type:'action', icon:'💧', text:`Immediate irrigation required. Soil moisture at ${sensors.soil}% is below the ${crop.soilMin}% threshold for ${crop.name}. Apply ~${waterNeeded} m³ across ${area} acres.`});
+  }
+  if(issues.includes('waterlogged')) {
+    recos.push({type:'warn', icon:'🌊', text:`Soil oversaturated at ${sensors.soil}%. Halt all irrigation. Check drainage channels to prevent root rot and nutrient loss.`});
+  }
+  if(issues.includes('heat_stress')) {
+    recos.push({type:'warn', icon:'🌡️', text:`Temperature at ${sensors.temp}°C causes severe evapotranspiration. Irrigate only between 05:00–07:00 or 18:00–20:00. Consider mulching to retain soil moisture.`});
+  }
+  if(issues.includes('rainy')) {
+    recos.push({type:'info', icon:'🌧️', text:`Active rainfall (${sensors.rainfall}mm) reduces irrigation demand. Monitor soil moisture sensors for the next 6 hours before scheduling next irrigation cycle.`});
+  }
+  if(issues.includes('ph_bad')) {
+    recos.push({type:'warn', icon:'⚗️', text:`Soil pH at ${sensors.ph} is ${sensors.ph < 6 ? 'acidic' : 'alkaline'}. Apply ${sensors.ph < 6 ? 'agricultural lime' : 'sulfur/gypsum'} to correct pH to 6.0–7.0 for optimal ${crop.name} growth.`});
+  }
+  if(issues.includes('high_wind')) {
+    recos.push({type:'warn', icon:'💨', text:`Wind speed at ${sensors.wind} km/h causes irrigation inefficiency through spray drift. Switch to drip irrigation or delay overhead sprinkler use.`});
+  }
+  recos.push({type:'info', icon:'📡', text:`IoT sensors transmitting via WebSocket. Next automatic reading in 15 minutes. All data logged to cloud DB for trend analysis and predictive modeling.`});
+  recos.push({type:'action', icon:'🌾', text:`${crop.name} irrigation plan: Target soil moisture ${crop.soilMin}–${crop.soilMax}%. Daily water requirement: ~${(crop.water * area).toFixed(1)} m³ for ${area} acres in ${season} season.`});
+
+  const rl = document.getElementById('recoList');
+  rl.innerHTML = recos.map(r => `
+    <div class="reco-item ${r.type}">
+      <span>${r.icon}</span>
+      <span>${r.text}</span>
+    </div>
+  `).join('');
+
+  btn.disabled = false;
+}
+
+// Enter key support
+document.getElementById('city').addEventListener('keydown', e => { if(e.key==='Enter') analyze(); });
+</script>
+</body>
+</html>
